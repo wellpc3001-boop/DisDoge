@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DisDog 2 — Community</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#0b0d12;--panel:#11141b;--panel2:#171b24;--panel3:#1d2230;--line:#292f3d;--text:#f2f4f7;--muted:#8c96aa;--accent:#00d9c0;--accent2:#7c6cff;--danger:#ff5964;--online:#5fd068;--voice:#5865f2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body,#root{margin:0;width:100%;height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial;color:var(--text);background:var(--bg);overflow:hidden}
+button,input,textarea,select{font:inherit}button{border:0;color:inherit;background:none;cursor:pointer}input,textarea{outline:none}
+.app{height:100%;display:grid;grid-template-columns:72px 280px 1fr 240px;overflow:hidden}
+.rail{background:#090b10;border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;overflow-y:auto}
+.server{width:48px;height:48px;border-radius:16px;background:var(--panel3);font-weight:900;font-size:16px;transition:.18s;display:grid;place-items:center;flex-shrink:0}
+.server:hover,.server.active{background:var(--accent);color:#071312;border-radius:13px}
+.server.add{color:var(--accent);font-size:24px}
+.divider{height:1px;background:var(--line);width:34px;margin:4px 0;flex-shrink:0}
+.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.serverHead{height:70px;padding:12px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.serverHead b{font-size:14px}.serverHead small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.iconBtn{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:18px}
+.iconBtn:hover{background:var(--panel3);color:var(--text)}
+.search{margin:12px;background:#0c0f15;border:1px solid var(--line);border-radius:9px;padding:9px 11px;color:var(--text);width:calc(100% - 24px)}
+.channels{overflow:auto;flex:1;padding:4px 9px}
+.category{font-size:10px;color:var(--muted);letter-spacing:1px;padding:11px 6px 5px;display:flex;justify-content:space-between;align-items:center}
+.channel{width:100%;display:flex;gap:9px;align-items:center;text-align:left;padding:10px 9px;border-radius:7px;color:#8d96a9;font-size:13px}
+.channel:hover,.channel.active{background:var(--panel3);color:var(--text)}.channel.active{box-shadow:inset 2px 0 var(--accent)}
+.userBar{border-top:1px solid var(--line);padding:9px;display:flex;gap:9px;align-items:center;background:#0f1218;flex-shrink:0}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#071312;font-weight:900;flex-shrink:0;position:relative;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.statusDot{position:absolute;width:10px;height:10px;border:2px solid #0f1218;border-radius:50%;right:-1px;bottom:-1px;background:var(--online);z-index:1}
+.userInfo{min-width:0;flex:1}.userInfo b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.userInfo span{font-size:10px;color:var(--online)}
+.main{display:flex;flex-direction:column;min-width:0;background:#11141b;height:100%}
+.chatHead{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 12px;flex-shrink:0;background:var(--panel)}
+.chatHead h3{font-size:15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topic{font-size:12px;color:var(--muted);margin-left:4px}.headRight{margin-left:auto;display:flex;gap:4px}
+.messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.welcome{height:100%;display:grid;place-content:center;text-align:center;color:var(--muted);padding:20px}
+.welcomeIcon{width:64px;height:64px;border-radius:18px;background:var(--panel3);display:grid;place-items:center;margin:auto;font-size:27px}
+.welcome h2{color:var(--text);font-size:18px;margin:13px 0 5px}.welcome p{font-size:13px;line-height:1.4}
+.msg{display:flex;gap:12px;padding:8px 6px;border-radius:8px}.msg:hover{background:#171b24}
+.msg .avatar{width:40px;height:40px;font-size:15px;min-width:40px}
+.msgText{min-width:0;flex:1}.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.meta b{font-size:13px}.meta time{font-size:10px;color:#6f788b}
+.msgText p{margin:3px 0 2px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.composerWrap{padding:8px 12px 14px;flex-shrink:0;background:var(--panel)}
+.composer{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.composer input{flex:1;background:none;border:0;color:var(--text);padding:10px 6px;font-size:15px}
+.send{background:var(--accent);color:#071312;border-radius:8px;padding:10px 14px;font-weight:800;font-size:13px;flex-shrink:0}.send:disabled{opacity:.35}
+.typing{font-size:11px;color:var(--muted);padding:0 14px 4px;height:16px;flex-shrink:0}
+.members{background:var(--panel);border-left:1px solid var(--line);padding:17px 12px;overflow:auto}
+.membersTitle{font-size:10px;letter-spacing:1px;color:var(--muted);margin-bottom:10px}
+.member{display:flex;align-items:center;gap:9px;padding:7px 3px;border-radius:7px}
+.member .avatar{width:30px;height:30px;font-size:11px}.member span{font-size:12px}
+.online{margin-left:auto;color:var(--online);font-size:9px}
+.badges{display:inline-flex;gap:3px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;line-height:1;white-space:nowrap}
+.badge.creator{background:#f47b67;color:#fff}.badge.early{background:#9b59b6;color:#fff}
+.badge.mod{background:#3498db;color:#fff}.badge.booster{background:#e91e63;color:#fff}
+.badge.verified{background:#2ecc71;color:#fff}.badge.staff{background:#e67e22;color:#fff}.badge.nitro{background:#5865f2;color:#fff}
+.voicePanel{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:24px 18px;margin:auto;max-width:480px;width:100%;text-align:center}
+.voicePanel h2{margin:0 0 6px;font-size:18px}.voicePanel p{color:var(--muted);font-size:13px;margin:0 0 16px;line-height:1.4}
+.voiceUsers{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-bottom:18px}
+.voiceUser{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px}
+.voiceUser .avatar{width:56px;height:56px;font-size:20px;border:3px solid transparent}
+.voiceUser.speaking .avatar{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,217,192,.25)}
+.voiceUser span{font-size:11px;color:var(--muted);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voiceControls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.vbtn{width:52px;height:52px;border-radius:50%;background:var(--panel3);display:grid;place-items:center;font-size:20px}
+.vbtn.on{background:var(--accent);color:#071312}.vbtn.danger{background:var(--danger);color:#fff}
+.screenPreview{margin:14px 0;border-radius:12px;overflow:hidden;background:#000;max-height:240px;display:none}
+.screenPreview video{width:100%;max-height:240px;display:block;object-fit:contain}.screenPreview.active{display:block}
+.joinVoiceBtn{background:var(--voice);color:#fff;padding:14px 32px;border-radius:12px;font-weight:800;font-size:15px;margin-top:8px}
+.permNote{font-size:11px;color:var(--muted);margin-top:12px;line-height:1.45;background:#1a1f2b;padding:10px;border-radius:8px;border:1px solid var(--line)}
+.peerBox{margin-top:14px;text-align:left}.peerBox input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0d1016;color:var(--text);margin:6px 0}
+.peerBox button{width:100%;padding:10px;border-radius:8px;background:var(--accent);color:#071312;font-weight:800;margin-top:4px}
+.myId{font-size:11px;color:var(--accent);word-break:break-all;margin-top:8px;background:#0d1016;padding:8px;border-radius:6px}
+.overlay{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:30;padding:16px}
+.modal{width:min(480px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;max-height:90vh;overflow-y:auto}
+.modalHead{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--panel)}
+.modalHead h2{font-size:16px;margin:0}.modalBody{padding:18px}
+.profileTop{display:flex;gap:14px;align-items:center;margin-bottom:18px}.bigAvatar{width:72px;height:72px;font-size:24px}
+.field{margin:12px 0}.field label{font-size:10px;color:var(--muted);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.6px}
+.field input,.field select{width:100%;background:#0d1016;border:1px solid var(--line);border-radius:8px;padding:11px;color:var(--text);font-size:14px}
+.save{width:100%;padding:12px;border-radius:8px;background:var(--accent);color:#071312;font-weight:900;margin-top:8px}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#252b39;border:1px solid #3a4253;border-radius:10px;padding:11px 16px;z-index:50;font-size:13px;max-width:90vw;text-align:center}
+.login{height:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 0,#26304a,#090b10 60%);padding:20px}
+.loginCard{width:min(380px,100%);padding:28px 24px;background:var(--panel);border:1px solid var(--line);border-radius:18px;text-align:center}
+.logo{width:56px;height:56px;background:var(--accent);color:#071312;border-radius:16px;display:grid;place-items:center;margin:auto;font-size:26px;font-weight:1000}
+.loginCard h1{margin:14px 0 4px;font-size:22px}.loginCard p{color:var(--muted);font-size:13px}
+.loginCard input{width:100%;padding:13px;background:#0c0f15;border:1px solid var(--line);border-radius:10px;color:#fff;margin:14px 0;font-size:15px}
+.loginCard button{width:100%;padding:13px;background:var(--accent);color:#071312;border-radius:10px;font-weight:900;font-size:15px}
+.badgeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.badgeOpt{display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;background:#0d1016;border:1px solid var(--line);cursor:pointer;font-size:12px}
+.badgeOpt input{accent-color:var(--accent);width:16px;height:16px}
+.backBtn{width:40px;height:40px;border-radius:10px;display:none;place-items:center;font-size:22px;color:var(--text);background:var(--panel3);flex-shrink:0}
+.backBtn:active{background:var(--accent);color:#071312}
+@media(max-width:800px){
+  .app{display:block;position:relative;height:100%}
+  .rail{position:fixed;left:0;top:0;bottom:0;width:64px;z-index:12;padding:10px 8px}
+  .sidebar{position:fixed;left:64px;top:0;bottom:0;width:calc(100% - 64px);z-index:11}
+  .main{position:fixed;inset:0;z-index:20;display:none;background:var(--bg)}.main.show{display:flex}
+  .app.chat-open .rail,.app.chat-open .sidebar{display:none !important}.app.chat-open .main{display:flex}
+  .members{display:none !important}.backBtn{display:grid}.topic{display:none}
+  .chatHead{height:56px;padding:0 10px;gap:6px}.messages{padding:12px}
+  .composerWrap{padding:6px 10px 12px}.composer input{font-size:16px}
+  .msg .avatar{width:38px;height:38px;min-width:38px}
+}
+@media(min-width:801px){.backBtn{display:none !important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const KEY="disdog_pro_state_v5";
+let db=JSON.parse(localStorage.getItem(KEY)||"null")||{servers:[
+{id:"hq",name:"DisDog HQ",initial:"D",tag:"Comunidade",channels:[{id:"geral",name:"geral",type:"text"},{id:"anuncios",name:"anúncios",type:"text"},{id:"salinha",name:"salinha",type:"text"},{id:"voz",name:"papo-geral",type:"voice"}]},
+{id:"lab",name:"The Lab",initial:"L",tag:"Projeto",channels:[{id:"experimentos",name:"experimentos",type:"text"},{id:"bugs",name:"bugs",type:"text"},{id:"voz-lab",name:"sala-voz",type:"voice"}]}],messages:{}};
+let profile=JSON.parse(localStorage.getItem("disdog_profile_v5")||"null");
+let sid="hq",cid="geral",chatOpen=false,isTyping=false,typingTimeout=null;
+let voice={joined:false,muted:false,deafened:false,sharing:false,stream:null,screenStream:null,peer:null,myPeerId:null,connections:{},remoteAudios:{}};
+const people=[{name:"Alex",color:"#ff6b6b"},{name:"Luna",color:"#4ecdc4"},{name:"Kaiser",color:"#ffe66d"},{name:"Mika",color:"#a29bfe"}];
+const BADGES={creator:{label:"Criador",cls:"creator",icon:"👑"},early:{label:"Early",cls:"early",icon:"✨"},mod:{label:"Mod",cls:"mod",icon:"🛡️"},booster:{label:"Booster",cls:"booster",icon:"🚀"},verified:{label:"Verificado",cls:"verified",icon:"✅"},staff:{label:"Staff",cls:"staff",icon:"⭐"},nitro:{label:"Nitro",cls:"nitro",icon:"💎"}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function saveProfile(){localStorage.setItem("disdog_profile_v5",JSON.stringify(profile))}
+function currentS(){return db.servers.find(s=>s.id===sid)||db.servers[0]}
+function currentC(){return currentS().channels.find(c=>c.id===cid)||currentS().channels[0]}
+function toast(t){let x=document.createElement("div");x.className="toast";x.textContent=t;document.body.appendChild(x);setTimeout(()=>x.remove(),2500)}
+function getAvatarSrc(name){if(profile&&name===profile.name&&profile.avatar)return profile.avatar;return null}
+function avatarHTML(name,extra=""){const src=getAvatarSrc(name);const initial=(name&&name[0]?name[0]:"?").toUpperCase();const person=people.find(p=>p.name===name);const style=person?`background:${person.color}`:"";return `<div class="avatar ${extra}" style="${style}">${src?`<img src="${esc(src)}" alt="" onerror="this.style.display='none'">`:esc(initial)}<i class="statusDot"></i></div>`}
+function badgesHTML(list){if(!list||!list.length)return"";return `<span class="badges">${list.map(id=>{const b=BADGES[id];return b?`<span class="badge ${b.cls}">${b.icon} ${b.label}</span>`:""}).join("")}</span>`}
+
+function renderLogin(){
+  document.getElementById("root").innerHTML=`<div class="login"><div class="loginCard"><div class="logo">D</div><h1>DisDog 2</h1><p>Comunidade com voz real</p><input id="loginName" maxlength="24" placeholder="Seu nome" autocomplete="off"><button id="loginBtn">Entrar</button></div></div>`;
+  const go=e=>{if(e.key==="Enter"||e.type==="click"){const n=loginName.value.trim();if(!n)return;profile={name:n,status:"online",avatar:"",badges:["creator"]};saveProfile();render()}};
+  loginBtn.onclick=go;loginName.onkeydown=go;
+}
+
+function render(){
+  if(!profile){renderLogin();return}
+  if(!profile.badges)profile.badges=[];
+  const s=currentS(),c=currentC(),msgs=db.messages[s.id+":"+c.id]||[],isMobile=window.innerWidth<=800;
+  let messagesHTML="";
+  if(c.type==="voice"){messagesHTML=renderVoice(c)}
+  else if(msgs.length){
+    messagesHTML=msgs.map(m=>{
+      const isMe=m.user===profile.name;
+      return `<div class="msg">${avatarHTML(m.user)}<div class="msgText"><div class="meta"><b>${esc(m.user)}</b>${isMe?badgesHTML(profile.badges):""}<time>${new Date(m.ts).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</time></div><p>${esc(m.text)}</p></div></div>`;
+    }).join("");
+  } else {
+    messagesHTML=`<div class="welcome"><div class="welcomeIcon">#</div><h2>#${esc(c.name)}</h2><p>Nenhuma mensagem ainda.<br>Seja o primeiro!</p></div>`;
+  }
+  document.getElementById("root").innerHTML=`<div class="app ${chatOpen?"chat-open":""}">
+    <aside class="rail">${db.servers.map(x=>`<button class="server ${x.id===sid?"active":""}" data-s="${x.id}">${esc(x.initial)}</button>`).join("")}<div class="divider"></div><button class="server add" id="newServer">+</button></aside>
+    <aside class="sidebar"><div class="serverHead"><div><b>${esc(s.name)}</b><small>${esc(s.tag)} · ${s.channels.length} canais</small></div><button class="iconBtn" id="serverSettings">⚙</button></div>
+    <input class="search" id="search" placeholder="Buscar canais" autocomplete="off"><div class="channels" id="channelList"></div>
+    <div class="userBar">${avatarHTML(profile.name)}<div class="userInfo"><b>${esc(profile.name)} ${badgesHTML(profile.badges)}</b><span>● ${profile.status==="online"?"online":esc(profile.status)}</span></div><button class="iconBtn" id="profileBtn">⚙</button></div></aside>
+    <main class="main ${chatOpen||!isMobile?"show":""}"><header class="chatHead"><button class="backBtn" id="backBtn">←</button><b style="color:var(--accent);font-size:16px">${c.type==="voice"?"🔊":"#"}</b><h3>${esc(c.name)}</h3><span class="topic">• ${esc(s.name)}</span><div class="headRight"><button class="iconBtn" id="memberBtn">👥</button></div></header>
+    <div class="messages" id="messages">${messagesHTML}</div>
+    ${c.type==="text"?`<div class="typing" id="typing">${isTyping?"Você está digitando...":""}</div><div class="composerWrap"><div class="composer"><input id="draft" placeholder="Mensagem em #${esc(c.name)}" autocomplete="off"><button class="send" id="send" disabled>Enviar</button></div></div>`:""}</main>
+    <aside class="members"><div class="membersTitle">ONLINE — ${people.length+1}</div>
+    <div class="member">${avatarHTML(profile.name)}<span>${esc(profile.name)}</span>${badgesHTML(profile.badges)}<b class="online">●</b></div>
+    ${people.map(p=>`<div class="member">${avatarHTML(p.name)}<span>${p.name}</span><b class="online">●</b></div>`).join("")}</aside></div>`;
+  drawChannels();bind();
+  setTimeout(()=>{const m=document.getElementById("messages");if(m)m.scrollTop=m.scrollHeight},20);
+}
+
+function renderVoice(c){
+  if(!voice.joined){
+    return `<div class="welcome"><div class="voicePanel"><div class="welcomeIcon">🔊</div><h2>${esc(c.name)}</h2>
+      <p>Entre para falar com seu amigo neste canal.</p>
+      <button class="joinVoiceBtn" id="joinVoice">Entrar na voz</button>
+      <div class="permNote">1. Clique em <b>Permitir</b> no microfone.<br>2. Depois compartilhe seu <b>ID</b> com o amigo.</div>
+    </div></div>`;
+  }
+  const peers=Object.keys(voice.connections);
+  const inVoice=[{name:profile.name,speaking:!voice.muted},...peers.map(id=>({name:voice.connections[id].peerName||"Amigo",speaking:true}))];
+  return `<div style="padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%">
+    <div class="voicePanel">
+      <h2>🔊 ${esc(c.name)}</h2>
+      <p>${peers.length?`Conectado com ${peers.length} pessoa(s)`:"Aguardando conexão..."}</p>
+      <div class="voiceUsers">${inVoice.map(u=>`<div class="voiceUser ${u.speaking?"speaking":""}">${avatarHTML(u.name)}<span>${esc(u.name)}${u.name===profile.name&&voice.muted?" 🔇":""}</span></div>`).join("")}</div>
+      <div class="screenPreview ${voice.sharing?"active":""}" id="screenBox"><video id="screenVideo" autoplay muted playsinline></video></div>
+      <div class="voiceControls">
+        <button class="vbtn ${voice.muted?"danger":"on"}" id="toggleMute">${voice.muted?"🔇":"🎤"}</button>
+        <button class="vbtn ${voice.deafened?"danger":""}" id="toggleDeaf">${voice.deafened?"🔈":"🎧"}</button>
+        <button class="vbtn ${voice.sharing?"on":""}" id="toggleShare">${voice.sharing?"🖥️":"📺"}</button>
+        <button class="vbtn danger" id="leaveVoice">📞</button>
+      </div>
+      <div class="myId"><b>Seu ID:</b><br>${voice.myPeerId||"..."}</div>
+      <div class="peerBox">
+        <label style="font-size:11px;color:var(--muted)">Cole o ID do seu amigo:</label>
+        <input id="friendId" placeholder="ID do amigo" autocomplete="off">
+        <button id="connectFriend">Conectar com amigo</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function drawChannels(filter=""){
+  const s=currentS(),list=document.getElementById("channelList");if(!list)return;
+  const textCh=s.channels.filter(x=>x.type==="text"&&x.name.toLowerCase().includes(filter.toLowerCase()));
+  const voiceCh=s.channels.filter(x=>x.type==="voice"&&x.name.toLowerCase().includes(filter.toLowerCase()));
+  list.innerHTML=`<div class="category"><span>TEXTO</span><button id="addChannel">＋</button></div>
+    ${textCh.map(x=>`<button class="channel ${x.id===cid?"active":""}" data-c="${x.id}"><span>#</span>${esc(x.name)}</button>`).join("")}
+    <div class="category" style="margin-top:10px"><span>VOZ</span></div>
+    ${voiceCh.map(x=>`<button class="channel ${x.id===cid?"active":""}" data-c="${x.id}"><span>🔊</span>${esc(x.name)}</button>`).join("")}`;
+  document.querySelectorAll("[data-c]").forEach(b=>{b.onclick=()=>{if(voice.joined&&b.dataset.c!==cid)leaveVoice(true);cid=b.dataset.c;chatOpen=true;render()}});
+  const addBtn=document.getElementById("addChannel");if(addBtn)addBtn.onclick=addChannel;
+}
+
+function bind(){
+  document.querySelectorAll("[data-s]").forEach(b=>{b.onclick=()=>{if(voice.joined)leaveVoice(true);sid=b.dataset.s;cid=currentS().channels[0].id;chatOpen=false;render()}});
+  const ns=document.getElementById("newServer");if(ns)ns.onclick=addServer;
+  const ss=document.getElementById("serverSettings");if(ss)ss.onclick=()=>toast("Em breve");
+  const pb=document.getElementById("profileBtn");if(pb)pb.onclick=openProfile;
+  const mb=document.getElementById("memberBtn");if(mb)mb.onclick=()=>toast("Membros");
+  const back=document.getElementById("backBtn");if(back)back.onclick=()=>{chatOpen=false;if(voice.joined)leaveVoice(true);render()};
+  const search=document.getElementById("search");if(search)search.oninput=e=>drawChannels(e.target.value);
+  const d=document.getElementById("draft"),send=document.getElementById("send");
+  if(d&&send){
+    d.oninput=()=>{send.disabled=!d.value.trim();isTyping=!!d.value.trim();const tip=document.getElementById("typing");if(tip)tip.textContent=isTyping?"Você está digitando...":"";clearTimeout(typingTimeout);typingTimeout=setTimeout(()=>{isTyping=false;if(tip)tip.textContent=""},1400)};
+    d.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMsg()}};
+    send.onclick=sendMsg;
+  }
+  const jv=document.getElementById("joinVoice");if(jv)jv.onclick=joinVoice;
+  const tm=document.getElementById("toggleMute");if(tm)tm.onclick=toggleMute;
+  const td=document.getElementById("toggleDeaf");if(td)td.onclick=toggleDeaf;
+  const ts=document.getElementById("toggleShare");if(ts)ts.onclick=toggleShare;
+  const lv=document.getElementById("leaveVoice");if(lv)lv.onclick=()=>leaveVoice(false);
+  const cf=document.getElementById("connectFriend");if(cf)cf.onclick=()=>{
+    const id=document.getElementById("friendId")?.value.trim();
+    if(!id){toast("Cole o ID do amigo");return}
+    connectToPeer(id);
+  };
+}
+
+async function joinVoice(){
+  try{
+    voice.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  }catch(err){
+    toast("Permita o microfone para entrar na voz");
+    return;
+  }
+  const myId="disdog-"+profile.name.replace(/\W/g,"").slice(0,10)+"-"+Math.random().toString(36).slice(2,6);
+  voice.peer=new Peer(myId,{debug:1});
+  voice.peer.on("open",id=>{
+    voice.myPeerId=id;
+    voice.joined=true;
+    voice.muted=false;
+    toast("Você entrou! Envie seu ID para o amigo.");
+    render();
+  });
+  voice.peer.on("call",call=>{
+    call.answer(voice.stream);
+    handleCall(call);
+  });
+  voice.peer.on("connection",conn=>{
+    setupDataConn(conn);
+  });
+  voice.peer.on("error",err=>{
+    console.error(err);
+    toast("Erro: "+(err.type||"conexão"));
+  });
+}
+
+function handleCall(call){
+  call.on("stream",remoteStream=>{
+    if(voice.remoteAudios[call.peer])return;
+    const audio=document.createElement("audio");
+    audio.srcObject=remoteStream;
+    audio.autoplay=true;
+    audio.playsInline=true;
+    document.body.appendChild(audio);
+    voice.remoteAudios[call.peer]=audio;
+    if(!voice.connections[call.peer])voice.connections[call.peer]={peerName:"Amigo"};
+    toast("Conectado! Vocês podem se ouvir.");
+    render();
+  });
+  call.on("close",()=>{
+    if(voice.remoteAudios[call.peer]){voice.remoteAudios[call.peer].remove();delete voice.remoteAudios[call.peer]}
+    delete voice.connections[call.peer];
+    render();
+  });
+}
+
+function setupDataConn(conn){
+  conn.on("open",()=>{conn.send({type:"hello",name:profile.name})});
+  conn.on("data",data=>{
+    if(data.type==="hello"){
+      voice.connections[conn.peer]={peerName:data.name};
+      const call=voice.peer.call(conn.peer,voice.stream);
+      handleCall(call);
+      render();
+    }
+  });
+}
+
+function connectToPeer(peerId){
+  if(!voice.peer||!voice.joined){toast("Entre na voz primeiro");return}
+  if(peerId===voice.myPeerId){toast("Esse é o seu próprio ID");return}
+  const conn=voice.peer.connect(peerId);
+  setupDataConn(conn);
+  const call=voice.peer.call(peerId,voice.stream);
+  handleCall(call);
+  voice.connections[peerId]={peerName:"Amigo"};
+  toast("Conectando com o amigo...");
+  render();
+}
+
+function leaveVoice(silent=false){
+  Object.values(voice.remoteAudios).forEach(a=>a.remove());
+  voice.remoteAudios={};voice.connections={};
+  if(voice.stream){voice.stream.getTracks().forEach(t=>t.stop());voice.stream=null}
+  if(voice.screenStream){voice.screenStream.getTracks().forEach(t=>t.stop());voice.screenStream=null}
+  if(voice.peer){voice.peer.destroy();voice.peer=null}
+  voice.joined=false;voice.muted=false;voice.deafened=false;voice.sharing=false;voice.myPeerId=null;
+  if(!silent){toast("Saiu da voz");render()}
+}
+
+function toggleMute(){
+  if(!voice.stream)return;
+  voice.muted=!voice.muted;
+  voice.stream.getAudioTracks().forEach(t=>t.enabled=!voice.muted);
+  toast(voice.muted?"Microfone desligado":"Microfone ligado");
+  render();
+}
+function toggleDeaf(){
+  voice.deafened=!voice.deafened;
+  Object.values(voice.remoteAudios).forEach(a=>a.muted=voice.deafened);
+  toast(voice.deafened?"Áudio desligado":"Áudio ligado");
+  render();
+}
+async function toggleShare(){
+  if(voice.sharing){
+    if(voice.screenStream){voice.screenStream.getTracks().forEach(t=>t.stop());voice.screenStream=null}
+    voice.sharing=false;toast("Parou de transmitir");render();return;
+  }
+  try{
+    voice.screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    voice.sharing=true;
+    voice.screenStream.getVideoTracks()[0].onended=()=>{voice.sharing=false;voice.screenStream=null;toast("Transmissão encerrada");render()};
+    toast("Transmitindo a tela (local)");
+    render();
+    setTimeout(()=>{const v=document.getElementById("screenVideo");if(v)v.srcObject=voice.screenStream},50);
+  }catch(e){toast("Não foi possível transmitir a tela")}
+}
+
+function sendMsg(){
+  const d=document.getElementById("draft");if(!d)return;
+  const t=d.value.trim();if(!t)return;
+  const k=sid+":"+cid;
+  db.messages[k]=db.messages[k]||[];
+  db.messages[k].push({id:uid(),user:profile.name,text:t,ts:Date.now()});
+  db.messages[k]=db.messages[k].slice(-400);save();isTyping=false;render();
+}
+function addServer(){
+  const n=prompt("Nome do servidor:");if(!n?.trim())return;
+  const s={id:uid(),name:n.trim().slice(0,28),initial:n.trim()[0].toUpperCase(),tag:"Comunidade",channels:[{id:uid(),name:"geral",type:"text"},{id:uid(),name:"voz",type:"voice"}]};
+  db.servers.push(s);save();sid=s.id;cid=s.channels[0].id;chatOpen=false;render();toast("Servidor criado!");
+}
+function addChannel(){
+  const n=prompt("Nome do canal:");if(!n?.trim())return;
+  const c={id:uid(),name:n.trim().toLowerCase().replace(/\s+/g,"-").slice(0,30),type:"text"};
+  currentS().channels.push(c);save();cid=c.id;chatOpen=true;render();toast("Canal criado!");
+}
+function openProfile(){
+  if(!profile.badges)profile.badges=[];
+  const o=document.createElement("div");o.className="overlay";
+  o.innerHTML=`<div class="modal"><div class="modalHead"><h2>Editar perfil</h2><button class="iconBtn" id="close">✕</button></div><div class="modalBody">
+    <div class="profileTop">${avatarHTML(profile.name,"bigAvatar")}<div><b style="font-size:16px">${esc(profile.name)}</b><div style="margin-top:4px">${badgesHTML(profile.badges)}</div><div style="color:var(--online);font-size:12px;margin-top:4px">● ${esc(profile.status)}</div></div></div>
+    <div class="field"><label>Nome</label><input id="pname" maxlength="24" value="${esc(profile.name)}"></div>
+    <div class="field"><label>Status</label><select id="pstatus"><option value="online">online</option><option value="ausente">ausente</option><option value="ocupado">ocupado</option><option value="offline">offline</option></select></div>
+    <div class="field"><label>Foto (URL)</label><input id="pavatar" value="${esc(profile.avatar||"")}" placeholder="https://..."><input type="file" id="pavatarFile" accept="image/*" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
+    <div class="field"><label>Insígnias</label><div class="badgeGrid">${Object.entries(BADGES).map(([id,b])=>`<label class="badgeOpt"><input type="checkbox" value="${id}" ${profile.badges.includes(id)?"checked":""}><span class="badge ${b.cls}">${b.icon} ${b.label}</span></label>`).join("")}</div></div>
+    <button class="save" id="saveProfile">Salvar</button></div></div>`;
+  document.body.appendChild(o);
+  document.getElementById("pstatus").value=profile.status;
+  document.getElementById("close").onclick=()=>o.remove();
+  document.getElementById("pavatarFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1.8*1024*1024){toast("Imagem grande demais");return}const r=new FileReader();r.onload=()=>document.getElementById("pavatar").value=r.result;r.readAsDataURL(f)};
+  document.getElementById("saveProfile").onclick=()=>{
+    const n=document.getElementById("pname").value.trim();if(!n)return;
+    profile={name:n,status:document.getElementById("pstatus").value,avatar:document.getElementById("pavatar").value.trim(),badges:[...o.querySelectorAll(".badgeOpt input:checked")].map(i=>i.value)};
+    saveProfile();o.remove();render();toast("Perfil salvo!");
+  };
+}
+window.addEventListener("beforeunload",()=>leaveVoice(true));
+render();
+</script>
+</body>
+</html>
